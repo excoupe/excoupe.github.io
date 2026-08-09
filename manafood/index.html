@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>🍢 Chewy Grilled Skewers – Crafting Planner</title>
+
+<style>
+:root{
+  --bg:#15182a;
+  --card:#23274a;
+  --accent:#ffb703;
+  --green:#2ecc71;
+  --yellow:#f1c40f;
+  --red:#e74c3c;
+  --text:#f2f3f7;
+  --muted:#c2c6dd;
+  --border:#343a6b;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  padding:24px;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+  background:linear-gradient(180deg,#101325,var(--bg));
+  color:var(--text);
+}
+
+h1{margin:0;font-size:2.1rem}
+.subtitle{color:var(--muted);margin-top:4px}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.edit-btn{
+  background:var(--green);
+  border:none;
+  padding:10px 16px;
+  border-radius:14px;
+  font-weight:700;
+  cursor:pointer;
+  color:#0b2b18;
+}
+
+.grid{
+  margin-top:22px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:20px;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:18px;
+}
+
+.card h2{margin:0 0 10px;color:var(--accent)}
+
+.summary{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+  margin-bottom:12px;
+}
+
+.pill{
+  background:#1a1e3a;
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:10px;
+  text-align:center;
+}
+
+.pill .label{font-size:.75rem;color:var(--muted)}
+.pill .value{font-size:1.1rem;font-weight:600;margin-top:4px}
+
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:none}
+
+.profit-box{
+  margin-top:24px;
+  background:rgba(46,204,113,.15);
+  border:1px solid var(--green);
+  border-radius:16px;
+  padding:16px;
+  text-align:center;
+  font-weight:600;
+}
+
+.analysis-box{
+  margin-top:18px;
+  background:rgba(241,196,15,.15);
+  border:1px solid var(--yellow);
+  border-radius:18px;
+  padding:16px;
+}
+
+.analysis-box h3{
+  margin:0 0 10px;
+  color:var(--yellow);
+}
+
+.analysis-table th,
+.analysis-table td{
+  text-align:center;
+  font-weight:500;
+}
+
+.good{color:var(--green)}
+.bad{color:var(--red)}
+
+dialog{
+  border:none;
+  border-radius:18px;
+  padding:20px;
+  background:var(--card);
+  color:var(--text);
+  width:340px;
+}
+
+dialog::backdrop{
+  backdrop-filter:blur(6px);
+  background:rgba(0,0,0,.45);
+}
+
+dialog input{
+  width:100%;
+  margin-bottom:10px;
+  padding:8px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:#141734;
+  color:var(--text);
+}
+
+dialog button{
+  width:100%;
+  margin-top:6px;
+  padding:10px;
+  border-radius:12px;
+  border:none;
+  cursor:pointer;
+  background:var(--green);
+  font-weight:700;
+}
+
+footer{
+  margin-top:30px;
+  text-align:center;
+  color:var(--muted);
+  font-size:.85rem;
+  user-select:none;
+  text-shadow:0 0 8px rgba(255,183,3,.25);
+  position:relative;
+}
+
+footer::after{
+  content:"🍢";
+  position:absolute;
+  right:10px;
+  bottom:-6px;
+  font-size:1.2rem;
+  opacity:.15;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>🍢 Chewy Grilled Skewers – Crafting Planner</h1>
+    <div class="subtitle">Auction House only • Buy x100 stacks • Craft fee included</div>
+  </div>
+  <button class="edit-btn" onclick="openEditor()">✏️ Edit AH Prices</button>
+</div>
+
+<div class="grid" id="cards"></div>
+
+<div class="profit-box" id="profitBox"></div>
+<div class="analysis-box" id="analysisBox"></div>
+
+<footer>
+  All prices are saved locally and collected on <b>16.01.2026</b>, you can easily edit them from top right corner to current prices.
+  <br><br><br>
+  <i>Made by Excoupe</i>
+</footer>
+
+<dialog id="editor"></dialog>
+
+<script>
+const craftFee = 35;
+const budgets = [10000,20000,50000,100000];
+
+const defaultMaterials = [
+  { key:'🥩 Oreha Thick Meat', need:3, price:3850 },
+  { key:'🐟 Oreha Solar Carp', need:3, price:75 },
+  { key:'🍖 Treated Meat', need:12, price:440 },
+  { key:'🐠 Redflesh Fish', need:10, price:260 },
+  { key:'🥩 Thick Raw Meat', need:24, price:265 },
+  { key:'🐟 Fish', need:20, price:132 }
+];
+
+let prices = JSON.parse(localStorage.getItem('skewerPrices'))
+  || JSON.parse(JSON.stringify(defaultMaterials));
+
+function saveLocal(){
+  localStorage.setItem('skewerPrices',JSON.stringify(prices));
+}
+
+function calculate(budget, mats=prices){
+  let batches=0;
+  while(true){
+    batches++;
+    let matCost=0;
+    mats.forEach(m=>{
+      matCost+=Math.ceil(m.need*batches/100)*m.price;
+    });
+    if(matCost + batches*craftFee > budget){
+      batches--;
+      matCost=0;
+      mats.forEach(m=>{
+        matCost+=Math.ceil(m.need*batches/100)*m.price;
+      });
+      const spent = matCost + batches*craftFee;
+      return {
+        batches,
+        items:batches*10,
+        spent,
+        costPerItem:spent/(batches*10)
+      };
+    }
+  }
+}
+
+function render(){
+  const c=document.getElementById('cards');
+  c.innerHTML='';
+  let best=null;
+
+  budgets.forEach(b=>{
+    const r=calculate(b);
+    if(!best || r.costPerItem < best.costPerItem) best={budget:b,...r};
+
+    let rows='';
+    prices.forEach(m=>{
+      rows+=`<tr><td>${m.key}</td><td>${Math.ceil(m.need*r.batches/100)} stacks</td></tr>`;
+    });
+
+    c.innerHTML+=`
+    <div class="card">
+      <h2>💰 ${b.toLocaleString()} Gold</h2>
+      <div class="summary">
+        <div class="pill"><div class="label">Batches</div><div class="value">${r.batches}</div></div>
+        <div class="pill"><div class="label">Skewers</div><div class="value">${r.items}</div></div>
+        <div class="pill"><div class="label">Gold Spent</div><div class="value">${r.spent.toLocaleString()}</div></div>
+        <div class="pill"><div class="label">Cost / Item</div><div class="value">${r.costPerItem.toFixed(2)}</div></div>
+      </div>
+      <table>
+        <tr><th>Material</th><th>Buy</th></tr>
+        ${rows}
+      </table>
+    </div>`;
+  });
+
+  profitBox.innerText =
+    `✅ Best value per gold: ${best.budget.toLocaleString()} → ${best.costPerItem.toFixed(2)} gold / skewer`;
+
+  renderAnalysis();
+}
+
+function renderAnalysis(){
+  const deltas=[
+    {label:'📉 -20%', mult:0.8, cls:'good'},
+    {label:'📉 -10%', mult:0.9, cls:'good'},
+    {label:'📉 -5%', mult:0.95, cls:'good'},
+    {label:'📈 +5%', mult:1.05, cls:'bad'},
+    {label:'📈 +10%', mult:1.10, cls:'bad'},
+    {label:'📈 +20%', mult:1.20, cls:'bad'}
+  ];
+
+  let html=`<h3>📊 Gold Sensitivity – Market Price Changes</h3>
+  <table class="analysis-table">
+  <tr>
+    <th>Budget</th>
+    ${deltas.map(d=>`<th>${d.label}</th>`).join('')}
+  </tr>`;
+
+  budgets.forEach(b=>{
+    html+=`<tr><td>💰 ${b.toLocaleString()}</td>`;
+    deltas.forEach(d=>{
+      const mod = prices.map(m=>({...m,price:Math.round(m.price*d.mult)}));
+      const r = calculate(b,mod);
+      html+=`
+        <td class="${d.cls}">
+          ${r.costPerItem.toFixed(2)} g<br>
+          (${r.items} 🍢)
+        </td>`;
+    });
+    html+=`</tr>`;
+  });
+
+  html+=`</table>`;
+  analysisBox.innerHTML=html;
+}
+
+function openEditor(){
+  editor.innerHTML='<h3>Edit AH Prices (per x100)</h3>';
+  prices.forEach((m,i)=>{
+    editor.innerHTML+=`<label>${m.key}</label><input type="number" id="p${i}" value="${m.price}">`;
+  });
+  editor.innerHTML+='<button onclick="savePrices()">Save Prices</button>';
+  editor.showModal();
+}
+
+function savePrices(){
+  prices.forEach((m,i)=>{
+    m.price = Number(document.getElementById(`p${i}`).value);
+  });
+  saveLocal();
+  editor.close();
+  render();
+}
+
+editor.addEventListener('click',e=>{
+  if(e.target===editor) editor.close();
+});
+
+render();
+</script>
+
+</body>
+</html>
