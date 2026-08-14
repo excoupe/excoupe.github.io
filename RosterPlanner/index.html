@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roster Planner</title>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f1117;
+            --card-bg: #1a1d26;
+            --card-border: #2a2e3d;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-purple: #6366f1;
+            --accent-purple-hover: #4f46e5;
+            
+            /* Status Colors */
+            --status-not-started-bg: rgba(239, 68, 68, 0.15);
+            --status-not-started-border: rgba(239, 68, 68, 0.4);
+            --status-not-started-text: #fca5a5;
+
+            --status-in-progress-bg: rgba(245, 158, 11, 0.15);
+            --status-in-progress-border: rgba(245, 158, 11, 0.4);
+            --status-in-progress-text: #fde68a;
+
+            --status-completed-bg: rgba(16, 185, 129, 0.15);
+            --status-completed-border: rgba(16, 185, 129, 0.4);
+            --status-completed-text: #6ee7b7;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .header-title {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+        }
+
+        .header-title i {
+            font-size: 1.8rem;
+            color: var(--accent-purple);
+            align-self: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .author-tag {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            opacity: 0.7;
+            text-transform: none;
+        }
+
+        .btn {
+            background-color: var(--accent-purple);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-purple-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: #262a36;
+            color: var(--text-secondary);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-secondary:hover {
+            background-color: #32374a;
+            color: var(--text-primary);
+        }
+
+        /* Character Cards */
+        .character-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            min-height: 10px;
+        }
+
+        .character-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            user-select: none;
+        }
+
+        /* Güncellenmiş Belirgin Hover Efekti */
+        .character-card:hover {
+            border-color: rgba(99, 102, 241, 0.5);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 15px rgba(99, 102, 241, 0.15);
+        }
+
+        .character-card.dragging {
+            opacity: 0.4;
+            border: 1px dashed var(--accent-purple) !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .character-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .card-drag-handle {
+            cursor: grab;
+            color: var(--text-secondary);
+            opacity: 0.6;
+            transition: opacity 0.2s ease, color 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-drag-handle:hover {
+            opacity: 1;
+            color: var(--accent-purple);
+        }
+
+        .card-drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.4rem;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .icon-btn:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .icon-btn.delete:hover {
+            color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.15);
+        }
+
+        .icon-btn.save:hover {
+            color: #10b981;
+            background-color: rgba(16, 185, 129, 0.15);
+        }
+
+        /* Tasks List */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+            min-height: 10px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+            user-select: none;
+        }
+
+        .task-item.dragging {
+            opacity: 0.4;
+            border: 1px dashed var(--accent-purple) !important;
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: inherit;
+            opacity: 0.5;
+            padding: 0 0.4rem;
+            font-size: 0.9rem;
+            transition: opacity 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .drag-handle:hover {
+            opacity: 1;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        /* Status Styling for Task Boxes */
+        .task-item.not-started {
+            background-color: var(--status-not-started-bg);
+            border-color: var(--status-not-started-border);
+            color: var(--status-not-started-text);
+        }
+
+        .task-item.in-progress {
+            background-color: var(--status-in-progress-bg);
+            border-color: var(--status-in-progress-border);
+            color: var(--status-in-progress-text);
+        }
+
+        .task-item.completed {
+            background-color: var(--status-completed-bg);
+            border-color: var(--status-completed-border);
+            color: var(--status-completed-text);
+        }
+
+        .task-content {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex: 1;
+            margin-right: 0.5rem;
+        }
+
+        .task-text {
+            font-weight: 500;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+
+        .task-edit-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 0.3rem 0.5rem;
+            color: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+        }
+
+        .task-edit-input:focus {
+            border-color: var(--accent-purple);
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.85;
+        }
+
+        .task-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* Custom Dropdown Styling */
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+        }
+
+        .dropdown-selected {
+            background: rgba(0, 0, 0, 0.35);
+            color: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .dropdown-selected:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            background-color: #181b24;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            min-width: 130px;
+            overflow: hidden;
+            padding: 0.3rem;
+        }
+
+        .dropdown-menu.show {
+            display: block;
+            animation: fadeIn 0.15s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dropdown-option {
+            padding: 0.45rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.15s ease;
+        }
+
+        .dropdown-option.not-started { color: #fca5a5; }
+        .dropdown-option.in-progress { color: #fde68a; }
+        .dropdown-option.completed { color: #6ee7b7; }
+
+        .dropdown-option:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Add Task Form */
+        .add-task-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .input-field {
+            flex: 1;
+            background-color: #12141c;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.6rem 0.8rem;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .input-field:focus {
+            border-color: var(--accent-purple);
+        }
+
+        .empty-tasks {
+            text-align: center;
+            padding: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-style: italic;
+            border: 1px dashed var(--card-border);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Empty State */
+        .empty-roster {
+            text-align: center;
+            padding: 3rem 1rem;
+            background-color: var(--card-bg);
+            border: 1px dashed var(--card-border);
+            border-radius: 12px;
+            color: var(--text-secondary);
+        }
+
+        .empty-roster i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="header-title">
+                <i class="fa-solid fa-layer-group"></i>
+                <h1>Roster Planner</h1>
+                <span class="author-tag">by Excoupe</span>
+            </div>
+            <button class="btn" id="btn-add-character">
+                <i class="fa-solid fa-plus"></i> Add Character
+            </button>
+        </header>
+
+        <div id="character-list" class="character-list">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+
+    <!-- Add Character Modal -->
+    <div class="modal-overlay" id="char-modal">
+        <div class="modal">
+            <div class="modal-title">Add New Character</div>
+            <input type="text" id="char-name-input" class="input-field" placeholder="Character Name / Class (e.g., Deathblade)" style="width: 100%;">
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="btn-modal-cancel">Cancel</button>
+                <button class="btn" id="btn-modal-save">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Default initial data if localStorage is empty
+        const defaultData = [
+            {
+                id: '1',
+                name: 'Deathblade',
+                tasks: [
+                    { id: '101', text: '1x Lv. 9', status: 'completed' },
+                    { id: '102', text: '4x Lv. 8', status: 'completed' },
+                    { id: '103', text: 'Push 1750', status: 'completed' }
+                ]
+            },
+            {
+                id: '2',
+                name: 'Souleater',
+                tasks: [
+                    { id: '201', text: '3x Lv. 8', status: 'in-progress' }
+                ]
+            },
+            {
+                id: '3',
+                name: 'Sorceress',
+                tasks: [
+                    { id: '301', text: '4x High-Mid Accessories', status: 'not-started' },
+                    { id: '302', text: '2m Gold for Astrogems', status: 'not-started' },
+                    { id: '303', text: 'Armors +21', status: 'not-started' }
+                ]
+            },
+            {
+                id: '4',
+                name: 'Bard',
+                tasks: [
+                    { id: '401', text: '5x Lv. 8', status: 'not-started' },
+                    { id: '402', text: 'Buy Awakening Books', status: 'not-started' },
+                    { id: '403', text: 'Finish Expert Books', status: 'not-started' }
+                ]
+            }
+        ];
+
+        let rosterData = [];
+
+        function loadData() {
+            const saved = localStorage.getItem('roster_planner_data');
+            if (saved) {
+                try {
+                    rosterData = JSON.parse(saved);
+                } catch (e) {
+                    rosterData = defaultData;
+                }
+            } else {
+                rosterData = defaultData;
+                saveData();
+            }
+            render();
+        }
+
+        function saveData() {
+            localStorage.setItem('roster_planner_data', JSON.stringify(rosterData));
+        }
+
+        const statusLabels = {
+            'not-started': 'Not Started',
+            'in-progress': 'In Progress',
+            'completed': 'Completed'
+        };
+
+        function render() {
+            const container = document.getElementById('character-list');
+            container.innerHTML = '';
+
+            if (rosterData.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-roster">
+                        <i class="fa-solid fa-users-slash"></i>
+                        <p>No characters in your roster yet. Click "Add Character" to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            rosterData.forEach((char) => {
+                const card = document.createElement('div');
+                card.className = 'character-card';
+                card.draggable = true;
+                card.dataset.charId = char.id;
+
+                // Header with Drag Handle & User Icon
+                const headerHtml = `
+                    <div class="card-header">
+                        <div class="character-name">
+                            <div class="card-drag-handle" title="Drag to reorder character">
+                                <i class="fa-solid fa-grip-vertical"></i>
+                            </div>
+                            <i class="fa-solid fa-user" style="color: var(--accent-purple); font-size: 1.05rem;"></i>
+                            ${escapeHtml(char.name)}
+                        </div>
+                        <div class="card-actions">
+                            <button class="icon-btn delete" onclick="deleteCharacter('${char.id}')" title="Delete Character">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                // Tasks List
+                let tasksHtml = '';
+                if (char.tasks.length === 0) {
+                    tasksHtml = `<div class="empty-tasks">No tasks added for this character.</div>`;
+                } else {
+                    tasksHtml = `<div class="task-list" id="task-list-${char.id}">`;
+                    char.tasks.forEach((task) => {
+                        tasksHtml += `
+                            <div class="task-item ${task.status}" draggable="true" data-char-id="${char.id}" data-task-id="${task.id}" id="task-item-${task.id}">
+                                <div class="task-content">
+                                    <div class="drag-handle" title="Drag to reorder">
+                                        <i class="fa-solid fa-grip-vertical"></i>
+                                    </div>
+                                    <span class="task-text" id="task-text-${task.id}">${escapeHtml(task.text)}</span>
+                                </div>
+                                <div class="task-controls" id="task-controls-${task.id}">
+                                    <!-- Custom UI Dropdown -->
+                                    <div class="custom-dropdown">
+                                        <div class="dropdown-selected" onclick="toggleDropdown(event, '${task.id}')">
+                                            <span>${statusLabels[task.status]}</span>
+                                            <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem;"></i>
+                                        </div>
+                                        <div class="dropdown-menu" id="dropdown-${task.id}">
+                                            <div class="dropdown-option not-started" onclick="selectStatus('${char.id}', '${task.id}', 'not-started')">Not Started</div>
+                                            <div class="dropdown-option in-progress" onclick="selectStatus('${char.id}', '${task.id}', 'in-progress')">In Progress</div>
+                                            <div class="dropdown-option completed" onclick="selectStatus('${char.id}', '${task.id}', 'completed')">Completed</div>
+                                        </div>
+                                    </div>
+
+                                    <button class="icon-btn" onclick="enableTaskEdit('${char.id}', '${task.id}')" title="Edit Task">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+
+                                    <button class="icon-btn delete" onclick="deleteTask('${char.id}', '${task.id}')" title="Delete Task">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    tasksHtml += `</div>`;
+                }
+
+                // Add Task Form
+                const addFormHtml = `
+                    <form class="add-task-form" onsubmit="handleAddTask(event, '${char.id}')">
+                        <input type="text" class="input-field" id="input-task-${char.id}" placeholder="Add new task..." required>
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="fa-solid fa-plus"></i> Add
+                        </button>
+                    </form>
+                `;
+
+                card.innerHTML = headerHtml + tasksHtml + addFormHtml;
+                container.appendChild(card);
+            });
+
+            initCharacterDragAndDrop();
+            initDragAndDrop();
+        }
+
+        // Inline Task Editing Implementation
+        function enableTaskEdit(charId, taskId) {
+            const char = rosterData.find(c => c.id === charId);
+            if (!char) return;
+            const task = char.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const taskItem = document.getElementById(`task-item-${taskId}`);
+            const taskContent = taskItem.querySelector('.task-content');
+            const taskControls = document.getElementById(`task-controls-${taskId}`);
+
+            taskItem.draggable = false;
+
+            taskContent.innerHTML = `
+                <input type="text" class="task-edit-input" id="edit-input-${taskId}" value="${escapeHtml(task.text)}">
+            `;
+
+            taskControls.innerHTML = `
+                <button class="icon-btn save" onclick="saveTaskEdit('${charId}', '${taskId}')" title="Save Changes">
+                    <i class="fa-solid fa-check"></i>
+                </button>
+                <button class="icon-btn delete" onclick="render()" title="Cancel">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+
+            const inputEl = document.getElementById(`edit-input-${taskId}`);
+            inputEl.focus();
+            inputEl.select();
+
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveTaskEdit(charId, taskId);
+                } else if (e.key === 'Escape') {
+                    render();
+                }
+            });
+        }
+
+        function saveTaskEdit(charId, taskId) {
+            const inputEl = document.getElementById(`edit-input-${taskId}`);
+            if (!inputEl) return;
+
+            const newText = inputEl.value.trim();
+            if (!newText) return;
+
+            const char = rosterData.find(c => c.id === charId);
+            if (char) {
+                const task = char.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.text = newText;
+                    saveData();
+                    render();
+                }
+            }
+        }
+
+        // Character Drag & Drop Implementation
+        function initCharacterDragAndDrop() {
+            const container = document.getElementById('character-list');
+            const cards = container.querySelectorAll('.character-card');
+
+            cards.forEach(card => {
+                card.addEventListener('dragstart', (e) => {
+                    if (e.target.classList.contains('task-item')) return;
+                    card.classList.add('dragging');
+                    e.stopPropagation();
+                });
+
+                card.addEventListener('dragend', (e) => {
+                    if (e.target.classList.contains('task-item')) return;
+                    card.classList.remove('dragging');
+                    saveCharacterOrder();
+                    e.stopPropagation();
+                });
+            });
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                const draggingCard = container.querySelector('.character-card.dragging');
+                if (!draggingCard) return;
+
+                const afterElement = getCardDragAfterElement(container, e.clientY);
+                if (afterElement == null) {
+                    container.appendChild(draggingCard);
+                } else {
+                    container.insertBefore(draggingCard, afterElement);
+                }
+            });
+        }
+
+        function getCardDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.character-card:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function saveCharacterOrder() {
+            const container = document.getElementById('character-list');
+            const cardElements = [...container.querySelectorAll('.character-card')];
+            const updatedRoster = [];
+
+            cardElements.forEach(el => {
+                const charId = el.dataset.charId;
+                const char = rosterData.find(c => c.id === charId);
+                if (char) updatedRoster.push(char);
+            });
+
+            rosterData = updatedRoster;
+            saveData();
+        }
+
+        // Custom Dropdown Handlers
+        function toggleDropdown(event, taskId) {
+            event.stopPropagation();
+            const currentMenu = document.getElementById(`dropdown-${taskId}`);
+            const allMenus = document.querySelectorAll('.dropdown-menu');
+            
+            allMenus.forEach(menu => {
+                if (menu !== currentMenu) menu.classList.remove('show');
+            });
+
+            currentMenu.classList.toggle('show');
+        }
+
+        function selectStatus(charId, taskId, status) {
+            changeTaskStatus(charId, taskId, status);
+        }
+
+        // Close dropdowns when clicking outside
+        window.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.remove('show'));
+        });
+
+        // Task Drag & Drop Implementation
+        function initDragAndDrop() {
+            const taskLists = document.querySelectorAll('.task-list');
+
+            taskLists.forEach(taskList => {
+                const items = taskList.querySelectorAll('.task-item');
+
+                items.forEach(item => {
+                    item.addEventListener('dragstart', (e) => {
+                        e.stopPropagation();
+                        item.classList.add('dragging');
+                        e.dataTransfer.setData('text/plain', JSON.stringify({
+                            charId: item.dataset.charId,
+                            taskId: item.dataset.taskId
+                        }));
+                    });
+
+                    item.addEventListener('dragend', (e) => {
+                        e.stopPropagation();
+                        item.classList.remove('dragging');
+                        saveDraggedOrder(item.dataset.charId);
+                    });
+                });
+
+                taskList.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const draggingItem = taskList.querySelector('.dragging');
+                    if (!draggingItem) return;
+
+                    const afterElement = getDragAfterElement(taskList, e.clientY);
+                    if (afterElement == null) {
+                        taskList.appendChild(draggingItem);
+                    } else {
+                        taskList.insertBefore(draggingItem, afterElement);
+                    }
+                });
+            });
+        }
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.task-item:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        function saveDraggedOrder(charId) {
+            const char = rosterData.find(c => c.id === charId);
+            if (!char) return;
+
+            const taskListContainer = document.getElementById(`task-list-${charId}`);
+            if (!taskListContainer) return;
+
+            const updatedTaskIds = [...taskListContainer.querySelectorAll('.task-item')].map(item => item.dataset.taskId);
+            
+            const reorderedTasks = [];
+            updatedTaskIds.forEach(id => {
+                const task = char.tasks.find(t => t.id === id);
+                if (task) reorderedTasks.push(task);
+            });
+
+            char.tasks = reorderedTasks;
+            saveData();
+        }
+
+        // Helper: Escape HTML
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+
+        // Actions
+        function addCharacter(name) {
+            if (!name.trim()) return;
+            const newChar = {
+                id: Date.now().toString(),
+                name: name.trim(),
+                tasks: []
+            };
+            rosterData.push(newChar);
+            saveData();
+            render();
+        }
+
+        function deleteCharacter(charId) {
+            if (confirm('Are you sure you want to delete this character?')) {
+                rosterData = rosterData.filter(c => c.id !== charId);
+                saveData();
+                render();
+            }
+        }
+
+        function handleAddTask(e, charId) {
+            e.preventDefault();
+            const input = document.getElementById(`input-task-${charId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const char = rosterData.find(c => c.id === charId);
+            if (char) {
+                char.tasks.push({
+                    id: Date.now().toString(),
+                    text: text,
+                    status: 'not-started'
+                });
+                saveData();
+                render();
+            }
+        }
+
+        function deleteTask(charId, taskId) {
+            const char = rosterData.find(c => c.id === charId);
+            if (char) {
+                char.tasks = char.tasks.filter(t => t.id !== taskId);
+                saveData();
+                render();
+            }
+        }
+
+        function changeTaskStatus(charId, taskId, newStatus) {
+            const char = rosterData.find(c => c.id === charId);
+            if (char) {
+                const task = char.tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.status = newStatus;
+                    saveData();
+                    render();
+                }
+            }
+        }
+
+        // Modal Controls
+        const modal = document.getElementById('char-modal');
+        const btnAddChar = document.getElementById('btn-add-character');
+        const btnModalCancel = document.getElementById('btn-modal-cancel');
+        const btnModalSave = document.getElementById('btn-modal-save');
+        const charNameInput = document.getElementById('char-name-input');
+
+        btnAddChar.addEventListener('click', () => {
+            charNameInput.value = '';
+            modal.classList.add('active');
+            charNameInput.focus();
+        });
+
+        btnModalCancel.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        btnModalSave.addEventListener('click', () => {
+            if (charNameInput.value.trim()) {
+                addCharacter(charNameInput.value.trim());
+                modal.classList.remove('active');
+            }
+        });
+
+        charNameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && charNameInput.value.trim()) {
+                addCharacter(charNameInput.value.trim());
+                modal.classList.remove('active');
+            }
+        });
+
+        // Initialize App
+        loadData();
+    </script>
+</body>
+</html>
