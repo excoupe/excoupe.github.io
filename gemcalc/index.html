@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lost Ark Gem Fusion Calculator</title>
+<style>
+    * {
+        box-sizing: border-box;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        user-select: none;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: #12151a;
+        background-image: radial-gradient(circle at 50% 0%, #1c222d 0%, #12151a 70%);
+        color: #e2e8f0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .container {
+        background: #1a1f28;
+        border: 1px solid #2b3342;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 520px;
+        padding: 24px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        transition: max-width 0.25s ease;
+    }
+
+    .container.expanded {
+        max-width: 880px;
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #28303e;
+    }
+
+    .header h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        color: #f1f5f9;
+    }
+
+    .btn-clear {
+        background: #232a36;
+        border: 1px solid #353f52;
+        color: #cbd5e1;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .btn-clear:hover {
+        background: #2e3747;
+        border-color: #4b5972;
+        color: #fff;
+    }
+
+    /* Side-by-side main layout */
+    .main-layout {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        transition: gap 0.25s ease;
+    }
+
+    .container.expanded .main-layout {
+        gap: 20px;
+    }
+
+    .left-panel {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* Inputs Grid */
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px 12px;
+    }
+
+    .input-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #141820;
+        border: 1px solid #252c38;
+        padding: 8px 10px 8px 12px;
+        border-radius: 10px;
+        cursor: text;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .input-group:hover {
+        border-color: #3a4559;
+        background: #171c25;
+    }
+
+    .input-group:focus-within {
+        border-color: #4ade80;
+        background: #171c25;
+        box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.15);
+    }
+
+    .gem-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #cbd5e1;
+        white-space: nowrap;
+    }
+
+    .gem-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .ratio-tag {
+        font-size: 10px;
+        color: #64748b;
+        background: #1d232e;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+
+    .ratio-tag.special {
+        color: #f59e0b;
+        background: rgba(245, 158, 11, 0.12);
+    }
+
+    /* Tier colors */
+    .t-low  { background: #64748b; }
+    .t-mid  { background: #38bdf8; }
+    .t-high { background: #a855f7; }
+    .t-10   { background: #f97316; }
+    .t-11   { background: #eab308; box-shadow: 0 0 6px rgba(234, 179, 8, 0.5); }
+    .t-12   { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+
+    input {
+        width: 72px;
+        padding: 5px 8px;
+        border-radius: 6px;
+        border: 1px solid #2b3342;
+        background: #1d232e;
+        color: #f8fafc;
+        text-align: right;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        user-select: text;
+        transition: all 0.15s ease;
+    }
+
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    input[type=number] {
+        -moz-appearance: textfield;
+    }
+
+    input:focus {
+        outline: none;
+        border-color: #4ade80;
+        background: #232a36;
+    }
+
+    /* Expanding right-side result panel */
+    .result-box {
+        width: 0;
+        opacity: 0;
+        overflow: hidden;
+        padding: 0;
+        border: 0 solid #252c38;
+        background: #141820;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        transition: width 0.25s ease, opacity 0.2s ease, padding 0.25s ease;
+        flex-shrink: 0;
+    }
+
+    .container.expanded .result-box {
+        width: 340px;
+        opacity: 1;
+        padding: 14px;
+        border-width: 1px;
+    }
+
+    /* Highest gem banner */
+    .top-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(74, 222, 128, 0.08);
+        border: 1px solid rgba(74, 222, 128, 0.25);
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        white-space: nowrap;
+    }
+
+    .top-banner .label {
+        font-size: 12px;
+        color: #86efac;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+    }
+
+    .top-banner .value {
+        font-size: 16px;
+        font-weight: 700;
+        color: #4ade80;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .result-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .result-table th {
+        text-align: left;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        padding: 0 4px 8px;
+        border-bottom: 1px solid #252c38;
+        font-weight: 600;
+    }
+
+    .result-table th:last-child {
+        text-align: right;
+    }
+
+    .result-table td {
+        padding: 5px 4px;
+        border-bottom: 1px solid #1e2430;
+        white-space: nowrap;
+    }
+
+    .result-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .result-table td:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: #f1f5f9;
+    }
+
+    .result-table tr.is-highest td {
+        color: #4ade80;
+        font-weight: 600;
+    }
+
+    .level-cell {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .credit-footer {
+        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 1px solid #252c38;
+        text-align: right;
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-style: italic;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        color: #64748b;
+    }
+
+    .credit-footer span {
+        color: #94a3b8;
+        font-weight: 600;
+    }
+
+    /* Stack gracefully on very narrow screens */
+    @media (max-width: 720px) {
+        .container.expanded {
+            max-width: 520px;
+        }
+        .container.expanded .main-layout {
+            flex-direction: column;
+        }
+        .container.expanded .result-box {
+            width: 100%;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <div class="header">
+        <h1>Gem Fusion Calculator</h1>
+        <button class="btn-clear" onclick="clearAll()">Clear All</button>
+    </div>
+
+    <div class="main-layout">
+        <div class="left-panel">
+            <div class="grid" id="inputs"></div>
+        </div>
+
+        <div class="result-box" id="output"></div>
+    </div>
+
+    <div class="credit-footer">Made by <span>Excoupe</span></div>
+</div>
+
+<script>
+const MAX_LEVEL = 12;
+
+function formatNum(num) {
+    return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function getTierClass(lvl) {
+    if (lvl <= 4) return "t-low";
+    if (lvl <= 7) return "t-mid";
+    if (lvl <= 9) return "t-high";
+    if (lvl === 10) return "t-10";
+    if (lvl === 11) return "t-11";
+    return "t-12";
+}
+
+function getFuseReq(lvl) {
+    return lvl === 11 ? 2 : 3;
+}
+
+// Build inputs arranged as Lv 1-6 (left) and Lv 7-12 (right)
+const container = document.getElementById("inputs");
+for (let row = 1; row <= 6; row++) {
+    const pair = [row, row + 6];
+    pair.forEach(lvl => {
+        const reqBadge = lvl < MAX_LEVEL
+            ? `<span class="ratio-tag ${lvl === 11 ? 'special' : ''}">${getFuseReq(lvl)}→1</span>`
+            : `<span class="ratio-tag special">MAX</span>`;
+
+        container.innerHTML += `
+            <div class="input-group" onclick="focusInput(${lvl})">
+                <div class="gem-label">
+                    <span class="gem-dot ${getTierClass(lvl)}"></span>
+                    <span>Lv ${lvl}</span>
+                    ${reqBadge}
+                </div>
+                <input type="number" id="lvl${lvl}" min="0" placeholder="0" oninput="calculate()">
+            </div>
+        `;
+    });
+}
+
+function focusInput(i) {
+    document.getElementById("lvl" + i).focus();
+}
+
+function clearAll() {
+    for (let i = 1; i <= MAX_LEVEL; i++) {
+        document.getElementById("lvl" + i).value = "";
+    }
+    calculate();
+}
+
+function calculate() {
+    const app = document.getElementById("app");
+    const output = document.getElementById("output");
+    let gems = new Array(MAX_LEVEL + 1).fill(0);
+    let hasInput = false;
+
+    for (let i = 1; i <= MAX_LEVEL; i++) {
+        const raw = document.getElementById("lvl" + i).value.trim();
+        const val = Math.max(0, parseInt(raw, 10) || 0);
+        if (raw !== "" && val > 0) hasInput = true;
+        gems[i] = val;
+    }
+
+    if (!hasInput) {
+        app.classList.remove("expanded");
+        output.innerHTML = "";
+        return;
+    }
+
+    app.classList.add("expanded");
+
+    // Fusion pass: 3->1 for Lv 1..10, 2->1 for Lv 11->12
+    for (let i = 1; i < MAX_LEVEL; i++) {
+        const req = getFuseReq(i);
+        const upgrade = Math.floor(gems[i] / req);
+        gems[i] %= req;
+        gems[i + 1] += upgrade;
+    }
+
+    // Find highest resulting level
+    let highest = 0;
+    for (let i = MAX_LEVEL; i >= 1; i--) {
+        if (gems[i] > 0) {
+            highest = i;
+            break;
+        }
+    }
+
+    let rowsHtml = "";
+    for (let i = MAX_LEVEL; i >= 1; i--) {
+        if (gems[i] > 0) {
+            rowsHtml += `
+                <tr class="${i === highest ? 'is-highest' : ''}">
+                    <td>
+                        <div class="level-cell">
+                            <span class="gem-dot ${getTierClass(i)}"></span>
+                            <span>Level ${i}</span>
+                        </div>
+                    </td>
+                    <td>${formatNum(gems[i])}</td>
+                </tr>
+            `;
+        }
+    }
+
+    output.innerHTML = `
+        <div class="top-banner">
+            <span class="label">Highest Gem</span>
+            <span class="value">${formatNum(gems[highest])}× Level ${highest}</span>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>Gem Level</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rowsHtml}
+            </tbody>
+        </table>
+    `;
+}
+</script>
+
+</body>
+</html>
